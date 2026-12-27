@@ -57,22 +57,27 @@ jobs:
           ndk-version: r28c
           add-to-path: true
 
-      - name: Download bridge and native library
+      - name: Download bridge
         uses: actions/download-artifact@v8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ inputs.source-run-id }}
-          pattern: |
-            bridge-artifact
-            ${{ matrix.rust-artifact }}
-          merge-multiple: true
+          name: bridge-artifact
           path: downloaded
+
+      - name: Download native library
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.source-run-id }}
+          name: ${{ matrix.rust-artifact }}
+          path: downloaded/native
 
       - name: Install native library
         shell: bash
         run: |
           mkdir -p "flutter/android/app/src/main/jniLibs/${{ matrix.jni-dir }}"
-          cp "downloaded/liblibrustdesk.so" "flutter/android/app/src/main/jniLibs/${{ matrix.jni-dir }}/librustdesk.so"
+          cp "downloaded/native/liblibrustdesk.so" "flutter/android/app/src/main/jniLibs/${{ matrix.jni-dir }}/librustdesk.so"
           case '${{ matrix.jni-dir }}' in
             arm64-v8a) libc_dir=aarch64-linux-android ;;
             armeabi-v7a) libc_dir=arm-linux-androideabi ;;
