@@ -20,8 +20,14 @@ export 'soft_keyboard_reducer.dart';
 
 SoftKeyboardInterpreter createSoftKeyboardInterpreter({
   required bool isIOS,
+  bool useReducer = true,
   required TextEditingValue initial,
 }) {
+  if (!useReducer) {
+    return isIOS
+        ? LegacyIosSoftKeyboard(initial)
+        : LegacyAndroidSoftKeyboard(initial);
+  }
   return isIOS
       ? SoftKeyboardReducer.ios(initial)
       : SoftKeyboardReducer.android(initial);
