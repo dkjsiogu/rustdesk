@@ -118,6 +118,8 @@ abstract class SoftKeyboardInterpreter {
   ///
   /// Must be called for every value the controller reports, including the
   /// ones where only the selection or the composing range changed.
+  String? get lastNote => null;
+
   List<SoftKeyboardAction> update(TextEditingValue value);
 }
 
