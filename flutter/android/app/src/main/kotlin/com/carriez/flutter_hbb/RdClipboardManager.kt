@@ -28,7 +28,7 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
         ClipDescription.MIMETYPE_TEXT_HTML
     )
 
-    // 1. Avoid listening to the same clipboard data updated by `rustUpdateClipboard`.
+    // 1. Avoid reading the same clipboard data updated by `rustUpdateClipboard`.
     // 2. Avoid sending the clipboard data before enabling client clipboard.
     //    1) Disable clipboard
     //    2) Copy text "a"
@@ -40,11 +40,30 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
     // It's okay to that `rustEnableClientClipboard(false)` is called after `rustUpdateClipboard`,
     // though the `lastUpdatedClipData` will be set to null once.
     private var lastUpdatedClipData: ClipData? = null
+    @Volatile
+    private var clientClipboardDirty = true
+    private val clipboardStateLock = Any()
+    private var remoteClipboardChanges = 0
+    private val clipboardListener = object : ClipboardManager.OnPrimaryClipChangedListener {
+        override fun onPrimaryClipChanged() {
+            synchronized(clipboardStateLock) {
+                if (remoteClipboardChanges > 0) {
+                    remoteClipboardChanges--
+                    return
+                }
+            }
+            clientClipboardDirty = true
+        }
+    }
     private var isClientEnabled = true;
     private var _isCaptureStarted = false;
 
     val isCaptureStarted: Boolean
         get() = _isCaptureStarted
+
+    init {
+        clipboardManager.addPrimaryClipChangedListener(clipboardListener)
+    }
 
     fun checkPrimaryClip(isClient: Boolean) {
         val clipData = clipboardManager.primaryClip
@@ -142,15 +161,19 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
     fun rustEnableClientClipboard(enable: Boolean) {
         Log.d(logTag, "rustEnableClientClipboard: enable: $enable")
         isClientEnabled = enable
+        clientClipboardDirty = enable
         lastUpdatedClipData = null
     }
 
     fun syncClipboard(isClient: Boolean) {
         Log.d(logTag, "syncClipboard: isClient: $isClient, isClientEnabled: $isClientEnabled")
-        if (isClient && !isClientEnabled) {
+        if (isClient && (!isClientEnabled || !clientClipboardDirty)) {
             return
         }
         checkPrimaryClip(isClient)
+        if (isClient) {
+            clientClipboardDirty = false
+        }
     }
 
     @Keep
@@ -208,10 +231,22 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
             return
         }
 
+        synchronized(clipboardStateLock) {
+            remoteClipboardChanges++
+        }
         try {
             clipboardManager.setPrimaryClip(clipData)
             lastUpdatedClipData = clipData
+            // This is a remote update, not a local clipboard edit. Do not make
+            // the next lifecycle callback read it back and show Android's
+            // clipboard-access toast.
+            clientClipboardDirty = false
         } catch (e: Exception) {
+            synchronized(clipboardStateLock) {
+                if (remoteClipboardChanges > 0) {
+                    remoteClipboardChanges--
+                }
+            }
             Log.e(logTag, "Failed to set primary clip", e)
         }
     }
