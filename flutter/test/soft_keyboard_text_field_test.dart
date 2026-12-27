@@ -240,6 +240,9 @@ class _Correcting implements SoftKeyboardInterpreter {
   String get name => 'correcting';
 
   @override
+  String? get lastNote => null;
+
+  @override
   List<SoftKeyboardAction> update(TextEditingValue value) {
     seen.add(value);
     if (value.text.length >= sentinel.length) return const [];
@@ -254,6 +257,9 @@ class _Correcting implements SoftKeyboardInterpreter {
 class _NeverSatisfied implements SoftKeyboardInterpreter {
   @override
   String get name => 'never satisfied';
+
+  @override
+  String? get lastNote => null;
 
   @override
   List<SoftKeyboardAction> update(TextEditingValue value) => [
