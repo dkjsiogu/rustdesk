@@ -90,6 +90,9 @@ jobs:
           cp downloaded/flutter/lib/generated_bridge.dart flutter/lib/generated_bridge.dart
           cp downloaded/flutter/lib/generated_bridge.freezed.dart flutter/lib/generated_bridge.freezed.dart
 
+      - name: Increase Gradle heap
+        run: sed -i 's/org.gradle.jvmargs=-Xmx1024M/org.gradle.jvmargs=-Xmx4g/' flutter/android/gradle.properties
+
       - name: Build debug APK
         working-directory: flutter
         run: flutter build apk --debug --target-platform ${{ matrix.target }} --split-per-abi
