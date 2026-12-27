@@ -55,7 +55,6 @@ class LegacyIosSoftKeyboard implements SoftKeyboardInterpreter {
   @override
   String get name => 'legacy-ios';
 
-  @override
   String? get lastNote => null;
 
   @override
@@ -102,7 +101,6 @@ class LegacyAndroidSoftKeyboard implements SoftKeyboardInterpreter {
   @override
   String get name => 'legacy-android';
 
-  @override
   String? get lastNote => null;
 
   @override

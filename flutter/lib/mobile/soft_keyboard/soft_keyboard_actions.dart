@@ -119,9 +119,6 @@ abstract class SoftKeyboardInterpreter {
   /// Must be called for every value the controller reports, including the
   /// ones where only the selection or the composing range changed.
   List<SoftKeyboardAction> update(TextEditingValue value);
-
-  /// Diagnostic reason for an edit that could not be mirrored exactly.
-  String? get lastNote => null;
 }
 
 String _escape(String s) => s.replaceAll('\n', r'\n');

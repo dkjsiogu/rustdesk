@@ -83,7 +83,6 @@ class SoftKeyboardReducer implements SoftKeyboardInterpreter {
   @override
   String get name => '${policy.name}+${_diff.name}';
 
-  @override
   String? get lastNote => _note;
 
   @override
@@ -138,7 +137,6 @@ class LegacyTailSoftKeyboardDiff implements SoftKeyboardDiff {
   @override
   String get name => 'tail';
 
-  @override
   String? get lastNote => null;
 
   @override
@@ -187,7 +185,6 @@ class MirrorSoftKeyboardDiff implements SoftKeyboardDiff {
   @override
   String get name => 'mirror';
 
-  @override
   String? get lastNote => _note;
 
   @override
