@@ -1,0 +1,27 @@
+name: Fork Android IME smoke
+
+on:
+  push:
+    branches:
+      - fix/android-soft-keyboard
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dart:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+          cache: true
+      - name: Get Flutter packages
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+      - name: Run Android soft keyboard tests
+        working-directory: flutter
+        run: flutter test test/android_soft_keyboard_test.dart
