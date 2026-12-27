@@ -10,17 +10,19 @@ import 'package:flutter/services.dart';
 
 import 'legacy_soft_keyboard.dart';
 import 'soft_keyboard_actions.dart';
+import 'soft_keyboard_reducer.dart';
 
 export 'legacy_soft_keyboard.dart';
 export 'soft_keyboard_actions.dart';
 export 'soft_keyboard_dispatcher.dart';
 export 'soft_keyboard_input.dart';
+export 'soft_keyboard_reducer.dart';
 
 SoftKeyboardInterpreter createSoftKeyboardInterpreter({
   required bool isIOS,
   required TextEditingValue initial,
 }) {
   return isIOS
-      ? LegacyIosSoftKeyboard(initial)
-      : LegacyAndroidSoftKeyboard(initial);
+      ? SoftKeyboardReducer.ios(initial)
+      : SoftKeyboardReducer.android(initial);
 }

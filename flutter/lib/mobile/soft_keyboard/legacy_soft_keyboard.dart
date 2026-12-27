@@ -56,6 +56,9 @@ class LegacyIosSoftKeyboard implements SoftKeyboardInterpreter {
   String get name => 'legacy-ios';
 
   @override
+  String? get lastNote => null;
+
+  @override
   List<SoftKeyboardAction> update(TextEditingValue value) {
     final newValue = value.text;
     // This used to be driven by `onChanged`, which is only called when the
@@ -98,6 +101,9 @@ class LegacyAndroidSoftKeyboard implements SoftKeyboardInterpreter {
 
   @override
   String get name => 'legacy-android';
+
+  @override
+  String? get lastNote => null;
 
   @override
   List<SoftKeyboardAction> update(TextEditingValue value) {
