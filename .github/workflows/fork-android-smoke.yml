@@ -24,4 +24,4 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Run Android soft keyboard tests
         working-directory: flutter
-        run: flutter test test/android_soft_keyboard_test.dart
+        run: flutter test test/soft_keyboard_reducer_test.dart
