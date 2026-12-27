@@ -1,0 +1,97 @@
+name: Fork Android APK artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      source-run-id:
+        description: Successful Flutter CI run containing bridge and native Android artifacts
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  apk:
+    name: APK ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64-v8a
+            target: android-arm64
+            rust-artifact: librustdesk.so.aarch64-linux-android
+            jni-dir: arm64-v8a
+          - arch: armeabi-v7a
+            target: android-arm
+            rust-artifact: librustdesk.so.armv7-linux-androideabi
+            jni-dir: armeabi-v7a
+          - arch: x86_64
+            target: android-x64
+            rust-artifact: librustdesk.so.x86_64-linux-android
+            jni-dir: x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.24.5'
+          cache: true
+
+      - name: Patch Flutter
+        run: |
+          cd "$(dirname "$(dirname "$(which flutter)")")"
+          git apply "${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+
+      - name: Get Flutter packages
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+          add-to-path: true
+
+      - name: Download bridge and native library
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.source-run-id }}
+          pattern: |
+            bridge-artifact
+            ${{ matrix.rust-artifact }}
+          merge-multiple: true
+          path: downloaded
+
+      - name: Install native library
+        shell: bash
+        run: |
+          mkdir -p "flutter/android/app/src/main/jniLibs/${{ matrix.jni-dir }}"
+          cp "downloaded/liblibrustdesk.so" "flutter/android/app/src/main/jniLibs/${{ matrix.jni-dir }}/librustdesk.so"
+          case '${{ matrix.jni-dir }}' in
+            arm64-v8a) libc_dir=aarch64-linux-android ;;
+            armeabi-v7a) libc_dir=arm-linux-androideabi ;;
+            x86_64) libc_dir=x86_64-linux-android ;;
+          esac
+          cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$libc_dir/libc++_shared.so" \
+             "flutter/android/app/src/main/jniLibs/${{ matrix.jni-dir }}/libc++_shared.so"
+          cp downloaded/src/bridge_generated.rs src/bridge_generated.rs
+          cp downloaded/src/bridge_generated.io.rs src/bridge_generated.io.rs
+          cp downloaded/flutter/lib/generated_bridge.dart flutter/lib/generated_bridge.dart
+          cp downloaded/flutter/lib/generated_bridge.freezed.dart flutter/lib/generated_bridge.freezed.dart
+
+      - name: Build debug APK
+        working-directory: flutter
+        run: flutter build apk --debug --target-platform ${{ matrix.target }} --split-per-abi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-android-ime-${{ matrix.arch }}
+          path: flutter/build/app/outputs/flutter-apk/app-${{ matrix.arch }}-debug.apk
+          if-no-files-found: error
