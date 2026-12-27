@@ -121,7 +121,7 @@ abstract class SoftKeyboardInterpreter {
   List<SoftKeyboardAction> update(TextEditingValue value);
 
   /// Diagnostic reason for an edit that could not be mirrored exactly.
-  String? get lastNote;
+  String? get lastNote => null;
 }
 
 String _escape(String s) => s.replaceAll('\n', r'\n');

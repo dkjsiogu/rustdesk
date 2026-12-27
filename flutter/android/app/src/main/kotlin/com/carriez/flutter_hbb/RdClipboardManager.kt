@@ -42,6 +42,8 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
     private var lastUpdatedClipData: ClipData? = null
     @Volatile
     private var clientClipboardDirty = true
+    @Volatile
+    private var softKeyboardActive = false
     private val clipboardStateLock = Any()
     private var remoteClipboardChanges = 0
     private val clipboardListener = object : ClipboardManager.OnPrimaryClipChangedListener {
@@ -165,9 +167,14 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
         lastUpdatedClipData = null
     }
 
+    fun setSoftKeyboardActive(active: Boolean) {
+        Log.d(logTag, "setSoftKeyboardActive: active: $active")
+        softKeyboardActive = active
+    }
+
     fun syncClipboard(isClient: Boolean) {
         Log.d(logTag, "syncClipboard: isClient: $isClient, isClientEnabled: $isClientEnabled")
-        if (isClient && (!isClientEnabled || !clientClipboardDirty)) {
+        if (isClient && (softKeyboardActive || !isClientEnabled || !clientClipboardDirty)) {
             return
         }
         checkPrimaryClip(isClient)
@@ -178,6 +185,10 @@ class RdClipboardManager(private val clipboardManager: ClipboardManager) {
 
     @Keep
     fun rustUpdateClipboard(clips: ByteArray) {
+        if (softKeyboardActive) {
+            Log.d(logTag, "Ignore remote clipboard update while soft keyboard is active")
+            return
+        }
         val clips = MultiClipboards.parseFrom(clips)
         var mimeTypes = mutableListOf<String>()
         var text: String? = null
